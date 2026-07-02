@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Heartbreak Recovery Deck</title>
+<meta name="theme-color" content="#5c1a2b">
+<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Heartbreak%20Recovery%20Deck%22,%22short_name%22:%22Heartbreak%22,%22display%22:%22standalone%22,%22background_color%22:%22%232a1015%22,%22theme_color%22:%22%235c1a2b%22}">
+<style>
+  :root{
+    --burgundy:#5c1a2b;
+    --burgundy-dark:#3a0f1c;
+    --blush:#e8b4bc;
+    --blush-soft:#f3d9dd;
+    --ivory:#faf5ee;
+    --charcoal:#2b2622;
+    --charcoal-soft:#4a423c;
+    --gold-line: rgba(232,180,188,0.25);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family: 'Georgia', 'Cormorant Garamond', serif;
+    background: linear-gradient(160deg, var(--burgundy-dark) 0%, var(--burgundy) 45%, #7a2c3d 100%);
+    color: var(--ivory);
+    overflow:hidden;
+  }
+  #app{
+    height:100dvh;
+    width:100vw;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+  }
+
+  /* ---------- Gate Screen ---------- */
+  #gate{
+    position:fixed; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background: linear-gradient(160deg, var(--burgundy-dark) 0%, var(--burgundy) 50%, #7a2c3d 100%);
+    padding:32px; z-index:100; text-align:center;
+  }
+  #gate .gate-brand{
+    font-size:0.65rem; letter-spacing:2.5px; text-transform:uppercase; color: var(--blush); opacity:0.75; margin-bottom:10px;
+  }
+  #gate h1{
+    font-size:1.7rem; font-weight:400; letter-spacing:1px; margin:0 0 6px;
+    color: var(--ivory);
+  }
+  #gate .sub{
+    color: var(--blush-soft); font-size:0.9rem; margin-bottom:36px; letter-spacing:0.5px; opacity:0.85;
+  }
+  #gate input{
+    width:100%; max-width:280px;
+    padding:14px 16px;
+    border-radius:14px;
+    border:1px solid var(--gold-line);
+    background: rgba(255,255,255,0.06);
+    color:var(--ivory);
+    font-size:1.05rem;
+    text-align:center;
+    letter-spacing:2px;
+    outline:none;
+    margin-bottom:16px;
+    font-family: inherit;
+  }
+  #gate input::placeholder{ color: rgba(250,245,238,0.4); letter-spacing:1px; }
+  #gate button{
+    width:100%; max-width:280px;
+    padding:14px;
+    border-radius:14px;
+    border:none;
+    background: linear-gradient(135deg, var(--blush) 0%, #d99aa5 100%);
+    color: var(--burgundy-dark);
+    font-size:1rem;
+    font-weight:600;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    font-family: inherit;
+  }
+  #gate button:active{ transform: scale(0.98); }
+  #gate-error{
+    color: var(--blush-soft); font-size:0.82rem; margin-top:14px; min-height:16px; opacity:0.9;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 18px 10px;
+    background: rgba(0,0,0,0.12);
+  }
+  header .title{
+    font-size:1.05rem; letter-spacing:0.5px; font-weight:400; color: var(--ivory);
+  }
+  header .title .brand{
+    display:block; font-size:0.6rem; letter-spacing:2.5px; text-transform:uppercase; color: var(--blush); opacity:0.75; margin-bottom:3px;
+  }
+  header .title .sub{
+    display:block; font-size:0.62rem; letter-spacing:1.5px; text-transform:uppercase; color: var(--blush-soft); opacity:0.7; margin-top:1px;
+  }
+  #counter{
+    font-size:0.78rem; color: var(--blush-soft); letter-spacing:1px; opacity:0.85;
+    min-width:50px; text-align:right;
+  }
+
+  /* ---------- Nav Tabs ---------- */
+  nav{
+    flex-shrink:0;
+    display:flex; gap:0;
+    padding: 0 14px 10px;
+  }
+  nav button{
+    flex:1;
+    padding:9px 4px;
+    background:transparent;
+    border:none;
+    border-bottom: 2px solid rgba(255,255,255,0.12);
+    color: rgba(250,245,238,0.55);
+    font-size:0.72rem;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    font-family: inherit;
+    cursor:pointer;
+  }
+  nav button.active{
+    color: var(--ivory);
+    border-bottom-color: var(--blush);
+  }
+
+  /* ---------- Main Views ---------- */
+  main{
+    flex:1;
+    min-height:0;
+    overflow:hidden;
+    position:relative;
+  }
+  .view{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column;
+    padding: 6px 18px 18px;
+    overflow-y:auto;
+  }
+  .view.active{ display:flex; }
+
+  /* ---------- Draw View ---------- */
+  #draw-view{ align-items:center; justify-content:flex-start; }
+  #card-stage{
+    flex:1;
+    min-height:0;
+    width:100%;
+    max-width:400px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    margin-top:4px;
+  }
+  #card{
+    width:100%;
+    max-width:320px;
+    aspect-ratio: 2.75/4.75;
+    max-height: calc(100dvh - 260px);
+    position:relative;
+    cursor:pointer;
+  }
+  .card-face{
+    position:absolute; inset:0;
+    border-radius:20px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px 20px;
+    text-align:center;
+    transition: opacity 0.35s ease;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .card-back{
+    background: linear-gradient(150deg, var(--burgundy-dark) 0%, var(--burgundy) 50%, #8a3244 100%);
+    opacity:1;
+    z-index:2;
+  }
+  .card-back .emblem{
+    width:64px; height:64px;
+    border-radius:50%;
+    border: 1px solid rgba(232,180,188,0.5);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:18px;
+  }
+  .card-back .emblem-inner{
+    width:36px; height:36px;
+    border-radius:50%;
+    background: linear-gradient(135deg, var(--blush), #d99aa5);
+    opacity:0.85;
+  }
+  .card-back .deck-name{
+    font-size:0.95rem; letter-spacing:2px; text-transform:uppercase; color: var(--blush-soft); opacity:0.8;
+  }
+  .card-back .tap-hint{
+    position:absolute; bottom:22px; font-size:0.68rem; letter-spacing:1px; color: rgba(250,245,238,0.45);
+  }
+  .card-front{
+    background: linear-gradient(150deg, var(--ivory) 0%, #f7ece7 100%);
+    opacity:0;
+    z-index:1;
+    color: var(--charcoal);
+    justify-content:center;
+    padding:28px 22px;
+    overflow-y:auto;
+  }
+  .card-front-inner{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding-bottom:28px;
+  }
+  .card-brand-footer{
+    position:absolute;
+    bottom:18px; left:0; right:0;
+    text-align:center;
+    font-size:0.6rem;
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color: var(--burgundy);
+    opacity:0.4;
+  }
+  #card.flipped .card-back{ opacity:0; z-index:1; }
+  #card.flipped .card-front{ opacity:1; z-index:2; }
+
+  .card-num{
+    position:absolute;
+    top:16px; left:18px;
+    font-size:0.65rem; letter-spacing:2px; color: var(--burgundy); opacity:0.55; text-transform:uppercase;
+  }
+  .card-title{
+    font-size:1.28rem; font-weight:600; color: var(--burgundy-dark); margin-bottom:16px; line-height:1.3;
+  }
+  .card-oracle{
+    font-size:0.95rem; line-height:1.55; color: var(--charcoal); margin-bottom:18px; font-style:italic;
+  }
+  .card-divider{
+    width:36px; height:1px; background: var(--blush); opacity:0.6; margin-bottom:16px;
+  }
+  .card-action-label{
+    font-size:0.62rem; letter-spacing:1.5px; text-transform:uppercase; color: var(--burgundy); opacity:0.6; margin-bottom:6px;
+  }
+  .card-action{
+    font-size:0.88rem; line-height:1.5; color: var(--charcoal-soft); font-weight:500;
+  }
+  .fav-btn{
+    position:absolute; top:14px; right:14px; z-index:3;
+    background:none; border:none; font-size:1.3rem; cursor:pointer;
+    color: rgba(250,245,238,0.6);
+    line-height:1;
+    padding:4px;
+  }
+  #card.flipped .fav-btn{ color: var(--blush); }
+
+  @keyframes shake{
+    0%{ transform: translateX(0) rotate(0); }
+    15%{ transform: translateX(-8px) rotate(-2deg); }
+    30%{ transform: translateX(7px) rotate(2deg); }
+    45%{ transform: translateX(-6px) rotate(-1.5deg); }
+    60%{ transform: translateX(5px) rotate(1.5deg); }
+    75%{ transform: translateX(-3px) rotate(-1deg); }
+    100%{ transform: translateX(0) rotate(0); }
+  }
+  #card.shaking{ animation: shake 0.5s ease; }
+
+  #controls{
+    flex-shrink:0;
+    display:flex; gap:12px;
+    width:100%; max-width:320px;
+    margin-top:16px;
+  }
+  #controls button{
+    flex:1;
+    padding:13px 8px;
+    border-radius:14px;
+    border:1px solid var(--gold-line);
+    background: rgba(255,255,255,0.06);
+    color: var(--ivory);
+    font-size:0.85rem;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    font-family: inherit;
+    cursor:pointer;
+  }
+  #controls button.primary{
+    background: linear-gradient(135deg, var(--blush) 0%, #d99aa5 100%);
+    color: var(--burgundy-dark);
+    font-weight:600;
+    border:none;
+  }
+  #controls button:active{ transform: scale(0.97); }
+
+  /* ---------- Browse / Saved Grid ---------- */
+  .grid-list{
+    display:flex; flex-direction:column; gap:10px; padding-top:8px;
+  }
+  .grid-item{
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--gold-line);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    cursor:pointer;
+  }
+  .grid-item-text{
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .grid-item-num{
+    font-size:0.62rem; letter-spacing:1.5px; color: var(--blush-soft); opacity:0.65; text-transform:uppercase;
+  }
+  .grid-item-title{
+    font-size:0.92rem; color: var(--ivory);
+  }
+  .grid-item-star{
+    font-size:1.1rem; color: var(--blush); flex-shrink:0; margin-left:10px;
+  }
+  .empty-state{
+    text-align:center; color: rgba(250,245,238,0.5); font-size:0.88rem; margin-top:60px; line-height:1.6; padding:0 20px;
+  }
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-20px);
+    background: rgba(43,38,34,0.95);
+    color: var(--ivory);
+    padding:11px 22px;
+    border-radius:30px;
+    font-size:0.82rem;
+    letter-spacing:0.5px;
+    z-index:200;
+    opacity:0;
+    transition: all 0.3s ease;
+    pointer-events:none;
+    border: 1px solid var(--gold-line);
+    white-space:nowrap;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-brand">PsychicSoulStar</div>
+  <h1>Heartbreak Recovery Deck</h1>
+  <div class="sub">A gentle companion for breakup healing</div>
+  <input type="text" id="access-input" placeholder="ACCESS CODE" autocomplete="off" autocapitalize="characters">
+  <button id="unlock-btn">Enter</button>
+  <div id="gate-error"></div>
+</div>
+
+<div id="app" style="display:none;">
+  <header>
+    <div class="title"><span class="brand">PsychicSoulStar</span>Heartbreak Recovery
+      <span class="sub">52-Card Deck</span>
+    </div>
+    <div id="counter">— / 52</div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-view="draw">Draw</button>
+    <button class="tab-btn" data-view="browse">Browse</button>
+    <button class="tab-btn" data-view="saved">Saved</button>
+  </nav>
+
+  <main>
+    <div class="view active" id="draw-view">
+      <div id="card-stage">
+        <div id="card">
+          <div class="card-face card-back">
+            <div class="emblem"><div class="emblem-inner"></div></div>
+            <div class="deck-name">Heartbreak Recovery</div>
+            <div class="tap-hint">tap to reveal</div>
+          </div>
+          <div class="card-face card-front">
+            <button class="fav-btn" id="fav-btn">&#9825;</button>
+            <div class="card-front-inner">
+              <div class="card-num" id="card-num"></div>
+              <div class="card-title" id="card-title"></div>
+              <div class="card-oracle" id="card-oracle"></div>
+              <div class="card-divider"></div>
+              <div class="card-action-label">Try This</div>
+              <div class="card-action" id="card-action"></div>
+              <div class="card-brand-footer">PsychicSoulStar</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="controls">
+        <button id="shuffle-btn">Shuffle</button>
+        <button id="draw-btn" class="primary">Draw</button>
+      </div>
+    </div>
+
+    <div class="view" id="browse-view">
+      <div class="grid-list" id="browse-list"></div>
+    </div>
+
+    <div class="view" id="saved-view">
+      <div class="grid-list" id="saved-list"></div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const ACCESS_HASH = "50220b526fe17eb68c4d756df8821a4d41c20ff20be280be30cdf6bad8d93b27";
+
+const CARDS = [{"id": 1, "title": "First Breath Back", "oracle": "You do not need to solve your whole life today. Start by getting through this moment with a little more care.", "action": "Put both feet on the floor and take 3 slow breaths."}, {"id": 2, "title": "This Hurt Because It Mattered", "oracle": "Your pain is not proof that you are broken. It is proof that you cared deeply.", "action": "Say: \u201cThis hurts because it mattered.\u201d"}, {"id": 3, "title": "One Hour at a Time", "oracle": "When grief feels huge, shrink the day. You only need to handle one hour at a time.", "action": "Set a timer for 60 minutes and focus only on that block."}, {"id": 4, "title": "Distance Protects Healing", "oracle": "Looking at their profile, messages, or updates can reopen the wound. Distance is care, not cruelty.", "action": "Mute, unfollow, or move the app off your home screen."}, {"id": 5, "title": "The Urge to Check", "oracle": "The urge is trying to reduce uncertainty. It is not always trying to help you heal.", "action": "Wait 10 minutes before checking anything."}, {"id": 6, "title": "Grief Is Not Linear", "oracle": "A hard day does not mean you are going backward. Healing moves in waves, pauses, and resets.", "action": "Label today as a hard day instead of calling it a failure."}, {"id": 7, "title": "Missing Familiar Does Not Mean Right", "oracle": "Sometimes you miss the routine, the pattern, or the familiarity more than the person.", "action": "Write down what you miss and label it: person, routine, or fantasy."}, {"id": 8, "title": "Eat, Hydrate, Repeat", "oracle": "Emotional pain makes basic care harder. Food and water matter more than usual right now.", "action": "Drink water and eat something with protein."}, {"id": 9, "title": "Lower the Bar", "oracle": "On hard days, success can be very small. Lower the bar until action becomes possible.", "action": "Choose only three essentials for today."}, {"id": 10, "title": "Find the Next Small Step", "oracle": "Do not solve the whole life puzzle. Find the next visible step and do only that.", "action": "Ask, \u201cWhat is the smallest thing I can do in 2 minutes?\u201d"}, {"id": 11, "title": "Let the Tears Count", "oracle": "Crying is not a setback. It is a real response to a real loss.", "action": "Give yourself 10 minutes to cry, write, or sit quietly."}, {"id": 12, "title": "Feel It Without Fixing It", "oracle": "Not every feeling needs a solution. Some feelings just need room to move through.", "action": "Put your phone away for 5 minutes and sit with what is there."}, {"id": 13, "title": "Notice the Loop", "oracle": "Replaying the same conversation usually creates more pain, not more clarity.", "action": "Write the loop in one sentence, then close the page."}, {"id": 14, "title": "Replace the Scroll", "oracle": "Scrolling can become a pain loop. Replace the habit instead of fighting it with willpower alone.", "action": "Swap one scrolling session for a walk, shower, or song."}, {"id": 15, "title": "Protect Tonight's Sleep", "oracle": "Heartbreak gets louder when you are exhausted. Sleep is part of healing.", "action": "Stop screens 30 minutes before bed."}, {"id": 16, "title": "Talk to Yourself Like a Friend", "oracle": "Shame makes healing heavier. A calmer voice can make the next step possible.", "action": "Rewrite one harsh thought into a kinder sentence."}, {"id": 17, "title": "Stay With the Facts", "oracle": "Pain can edit memory. Stay with what was real, not only what you wish had been true.", "action": "List three facts that were difficult in the relationship."}, {"id": 18, "title": "Keep the Good, Release the Rest", "oracle": "You do not need to erase the good to move on. You can honor the memories without returning.", "action": "Name one good memory and one reason it still ended."}, {"id": 19, "title": "Close the Open Tabs", "oracle": "Unfinished thoughts drain energy. Write them down so your brain does not have to hold them all.", "action": "Make a list of every unresolved thought in your notes app."}, {"id": 20, "title": "Save the Draft, Do Not Send", "oracle": "Messages sent in pain often aim to reduce emotion, not improve the outcome.", "action": "Write the text, save it, and wait 24 hours."}, {"id": 21, "title": "Ask for Help Clearly", "oracle": "People can show up better when you tell them exactly what you need.", "action": "Send one direct message: \u201cCan you check in on me today?\u201d"}, {"id": 22, "title": "Move the Energy", "oracle": "Emotional pain lives in the body too. Gentle movement can help release some of the pressure.", "action": "Walk for 5 minutes or stretch your shoulders and neck."}, {"id": 23, "title": "The First 10 Minutes", "oracle": "Starting is often the hardest part. Ten minutes is enough to create motion.", "action": "Set a 10-minute timer and begin one task."}, {"id": 24, "title": "Anger Is Part of Grief", "oracle": "Anger does not make you bad. It often appears when something important has been lost or violated.", "action": "Write one uncensored page about what you are angry about."}, {"id": 25, "title": "Make the Room Less Heavy", "oracle": "Your environment can either support recovery or keep you stuck in the pain.", "action": "Clear one small surface: desk, nightstand, or counter."}, {"id": 26, "title": "Unsent Letter", "oracle": "Some truths are safer on paper first. Not every message needs to be delivered.", "action": "Write a letter you will not send."}, {"id": 27, "title": "Do One Admin Task", "oracle": "Grief can disrupt executive function. One tiny admin task can restore a sense of control.", "action": "Pay one bill, answer one email, or book one appointment."}, {"id": 28, "title": "Set a Grief Limit", "oracle": "Healing does not mean opening every wound at once. You can set a time limit around pain.", "action": "Give yourself a 15-minute grief window, then switch activities."}, {"id": 29, "title": "Move the Memory Out of Center Stage", "oracle": "Right now, the loss may feel like the center of your life. It is only one part of it.", "action": "Do one activity that has nothing to do with them."}, {"id": 30, "title": "Choose Today Only", "oracle": "Do not build the rest of your life from today's pain. Stay with today.", "action": "Ask, \u201cWhat does today need?\u201d"}, {"id": 31, "title": "Rebuild One Morning Anchor", "oracle": "Breakups can collapse routines. Rebuilding one anchor helps your mind feel safer.", "action": "Pick one morning habit: water, shower, coffee, or opening the blinds."}, {"id": 32, "title": "The Trigger Is Not the Truth", "oracle": "A song, place, or memory can trigger a wave. The wave is real, but it is not the whole truth.", "action": "Name five things you can see before reacting."}, {"id": 33, "title": "Name the Loss Clearly", "oracle": "Vague pain is harder to carry. Naming the exact loss can make it feel less overwhelming.", "action": "Finish the sentence: \u201cWhat I lost was\u2026\u201d"}, {"id": 34, "title": "Keep One Safe Person Close", "oracle": "Healing is easier when you are not alone in your head. One safe person is enough.", "action": "Reach out to one trusted person and tell them how today is going."}, {"id": 35, "title": "Reduce the Decision Load", "oracle": "Too many choices can create more paralysis when you are already overwhelmed.", "action": "Choose three defaults for today: food, clothing, and one task."}, {"id": 36, "title": "Your Worth Did Not Leave", "oracle": "Being left or rejected does not reduce your value. The relationship ended; your worth did not.", "action": "Write three strengths that are still true without this relationship."}, {"id": 37, "title": "Pause Before You Text", "oracle": "Intense emotion pushes fast action. A pause can save you from regret.", "action": "Put the phone down and take 20 slow breaths before sending anything."}, {"id": 38, "title": "Replace Self-Blame With Facts", "oracle": "Not every breakup is a personal failure. Sometimes a relationship simply cannot hold.", "action": "List one thing you did well and one thing the relationship could not sustain."}, {"id": 39, "title": "Clean One Surface", "oracle": "A small physical reset can help your brain believe change is possible.", "action": "Clean one small area for 3 minutes."}, {"id": 40, "title": "Break the Loop", "oracle": "The same thought loop can drain the whole day. Interrupting it is a skill.", "action": "Change rooms, stand up, and do one sensory reset."}, {"id": 41, "title": "Plan for the Hard Parts", "oracle": "Empty time can be the hardest time after a breakup. Structure helps reduce the crash.", "action": "Plan one anchor activity for Saturday and one for Sunday."}, {"id": 42, "title": "Let the Future Stay Open", "oracle": "Right now, the future may look closed. That feeling is temporary, even if it is strong.", "action": "Write one thing you want to try in the next month."}, {"id": 43, "title": "One Song, One Shower", "oracle": "When full self-care feels impossible, pair two small actions and call that enough.", "action": "Play one song and take one shower."}, {"id": 44, "title": "Use a Timer, Not Willpower", "oracle": "Willpower is unreliable when you are hurting. Structure does more of the work for you.", "action": "Set a timer for 5 or 15 minutes and work until it ends."}, {"id": 45, "title": "Return to the Body", "oracle": "Heartbreak can pull you into your head. Returning to the body can reduce spiraling.", "action": "Press your hands together for 10 seconds, then release."}, {"id": 46, "title": "The Pain Comes in Waves", "oracle": "This feeling may come in strong waves, but waves do pass. You do not have to panic every time.", "action": "Say: \u201cThis is a wave, not forever.\u201d"}, {"id": 47, "title": "Count the Small Wins", "oracle": "Recovery often hides in tiny actions. Small wins deserve attention.", "action": "Write down three things you did today, no matter how small."}, {"id": 48, "title": "Keep Your Appointment With Yourself", "oracle": "You may feel abandoned, but you can still become someone you count on.", "action": "Do one promise you made to yourself today."}, {"id": 49, "title": "You Are Not Behind", "oracle": "Grief can make you compare your healing to everyone else's progress. That comparison is not useful.", "action": "Replace one comparison thought with: \u201cMy timeline is my own.\u201d"}, {"id": 50, "title": "Build a New Ritual", "oracle": "When something ends, a new ritual can help mark the start of a different season.", "action": "Create one simple daily ritual: tea, journaling, a walk, or quiet time."}, {"id": 51, "title": "Honor What Changed", "oracle": "Moving on gets easier when you admit that your life has changed. Denial keeps you stuck longer.", "action": "Finish the sentence: \u201cWhat changed in my life is\u2026\u201d"}, {"id": 52, "title": "Start Again, Softer", "oracle": "You do not need to rebuild your life in one push. Start gently, start small, and start where you are.", "action": "Choose one next step that feels kind, doable, and realistic."}];
+
+let currentCard = null;
+let isFlipped = false;
+let favorites = JSON.parse(localStorage.getItem('hrd_favorites') || '[]');
+
+// ---------- SHA-256 ----------
+async function sha256(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// ---------- Gate ----------
+document.getElementById('unlock-btn').addEventListener('click', tryUnlock);
+document.getElementById('access-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter') tryUnlock();
+});
+
+async function tryUnlock(){
+  const val = document.getElementById('access-input').value.trim().toUpperCase();
+  const errEl = document.getElementById('gate-error');
+  if(!val){ errEl.textContent = 'Please enter your access code.'; return; }
+  const hash = await sha256(val);
+  if(hash === ACCESS_HASH){
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    sessionStorage.setItem('hrd_unlocked', '1');
+    initApp();
+  } else {
+    errEl.textContent = 'That code did not match. Please try again.';
+  }
+}
+
+if(sessionStorage.getItem('hrd_unlocked') === '1'){
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  initApp();
+}
+
+// ---------- Toast ----------
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ---------- Nav ----------
+function initNav(){
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.view + '-view').classList.add('active');
+      if(btn.dataset.view === 'browse') renderBrowse();
+      if(btn.dataset.view === 'saved') renderSaved();
+    });
+  });
+}
+
+// ---------- Draw / Card ----------
+function drawCard(){
+  const cardEl = document.getElementById('card');
+  isFlipped = false;
+  cardEl.classList.remove('flipped');
+
+  const idx = Math.floor(Math.random() * CARDS.length);
+  currentCard = CARDS[idx];
+
+  setTimeout(() => {
+    document.getElementById('card-num').textContent = 'Card ' + String(currentCard.id).padStart(2,'0') + ' / 52';
+    document.getElementById('card-title').textContent = currentCard.title;
+    document.getElementById('card-oracle').textContent = currentCard.oracle;
+    document.getElementById('card-action').textContent = currentCard.action;
+    updateFavIcon();
+  }, 150);
+
+  document.getElementById('counter').textContent = '— / 52';
+}
+
+function flipCard(){
+  if(!currentCard) return;
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+  document.getElementById('counter').textContent = isFlipped
+    ? String(currentCard.id).padStart(2,'0') + ' / 52'
+    : '— / 52';
+}
+
+function shuffleDeck(){
+  const cardEl = document.getElementById('card');
+  cardEl.classList.add('shaking');
+  setTimeout(() => cardEl.classList.remove('shaking'), 500);
+  showToast('Deck shuffled');
+}
+
+function updateFavIcon(){
+  const btn = document.getElementById('fav-btn');
+  if(!currentCard) return;
+  btn.innerHTML = favorites.includes(currentCard.id) ? '&#9829;' : '&#9825;';
+}
+
+function toggleFavorite(){
+  if(!currentCard) return;
+  const idx = favorites.indexOf(currentCard.id);
+  if(idx > -1){
+    favorites.splice(idx, 1);
+    showToast('Removed from Saved');
+  } else {
+    favorites.push(currentCard.id);
+    showToast('Saved');
+  }
+  localStorage.setItem('hrd_favorites', JSON.stringify(favorites));
+  updateFavIcon();
+}
+
+// ---------- Browse ----------
+function renderBrowse(){
+  const list = document.getElementById('browse-list');
+  list.innerHTML = '';
+  CARDS.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'grid-item';
+    item.innerHTML = `
+      <div class="grid-item-text">
+        <div class="grid-item-num">Card ${String(c.id).padStart(2,'0')}</div>
+        <div class="grid-item-title">${c.title}</div>
+      </div>
+      <div class="grid-item-star">${favorites.includes(c.id) ? '&#9829;' : ''}</div>
+    `;
+    item.addEventListener('click', () => openCardFromList(c));
+    list.appendChild(item);
+  });
+}
+
+// ---------- Saved ----------
+function renderSaved(){
+  const list = document.getElementById('saved-list');
+  list.innerHTML = '';
+  const savedCards = CARDS.filter(c => favorites.includes(c.id));
+  if(savedCards.length === 0){
+    list.innerHTML = '<div class="empty-state">No saved cards yet.<br>Tap the heart on a card to keep it here.</div>';
+    return;
+  }
+  savedCards.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'grid-item';
+    item.innerHTML = `
+      <div class="grid-item-text">
+        <div class="grid-item-num">Card ${String(c.id).padStart(2,'0')}</div>
+        <div class="grid-item-title">${c.title}</div>
+      </div>
+      <div class="grid-item-star">&#9829;</div>
+    `;
+    item.addEventListener('click', () => openCardFromList(c));
+    list.appendChild(item);
+  });
+}
+
+function openCardFromList(c){
+  currentCard = c;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('.tab-btn[data-view="draw"]').classList.add('active');
+  document.getElementById('draw-view').classList.add('active');
+
+  document.getElementById('card-num').textContent = 'Card ' + String(c.id).padStart(2,'0') + ' / 52';
+  document.getElementById('card-title').textContent = c.title;
+  document.getElementById('card-oracle').textContent = c.oracle;
+  document.getElementById('card-action').textContent = c.action;
+  updateFavIcon();
+
+  isFlipped = true;
+  document.getElementById('card').classList.add('flipped');
+  document.getElementById('counter').textContent = String(c.id).padStart(2,'0') + ' / 52';
+}
+
+// ---------- Init ----------
+function initApp(){
+  initNav();
+  document.getElementById('card').addEventListener('click', flipCard);
+  document.getElementById('fav-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleFavorite();
+  });
+  document.getElementById('draw-btn').addEventListener('click', drawCard);
+  document.getElementById('shuffle-btn').addEventListener('click', shuffleDeck);
+  drawCard();
+}
+</script>
+</body>
+</html>
